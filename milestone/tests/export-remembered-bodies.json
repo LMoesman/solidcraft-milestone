@@ -1,0 +1,8 @@
+{
+  "entry": "export-parts",
+  "description": "No bodies given: the dialog hook picks the ones exported last time (Lid) again. Lid's v29 file is not recorded as exported here, as the replace check reads files, not bodies.",
+  "design": "parts-exported.sc",
+  "params": {"design_file": "Decor/HeartStand/design/HeartStand.sc", "replace": true},
+  "grants": {"command_groups": ["doc", "file"], "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]},
+  "expect": {"reply": {"result": {"exports": {"files": ["Decor/HeartStand/exports/HeartStand-Lid-v29.3mf"], "replaced": ["Decor/HeartStand/exports/HeartStand-Lid-v29.3mf"]}}}}
+}

@@ -3,7 +3,7 @@
 //! Paths here are lists of plain names relative to the grant's root, joined with `/` for the
 //! `files` interface and `grant:designs/…` command parameters.
 
-/// The design file and the places Save Milestone writes for it, relative to the grant's root.
+/// The design file and the places Milestone writes for it, relative to the grant's root.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Layout {
     /// The design file, e.g. `Decor/HeartStand/design/HeartStand.sc`.
@@ -16,6 +16,10 @@ pub struct Layout {
     pub versions: String,
     /// The project's changelog, e.g. `Decor/HeartStand/CHANGELOG.md`.
     pub changelog: String,
+    /// The project folder's name, e.g. `HeartStand` (the design's name for a design at the root).
+    pub project: String,
+    /// The project's export folder, e.g. `Decor/HeartStand/exports`.
+    pub exports: String,
 }
 
 impl Layout {
@@ -38,12 +42,15 @@ impl Layout {
         };
         let versions: Vec<&str> = folder.iter().map(String::as_str).chain(["versions"]).collect();
         let changelog: Vec<&str> = project.iter().map(String::as_str).chain(["CHANGELOG.md"]).collect();
+        let exports: Vec<&str> = project.iter().map(String::as_str).chain(["exports"]).collect();
         Ok(Layout {
             design: components.join("/"),
             name: name.to_string(),
             extension: extension.to_string(),
             versions: versions.join("/"),
             changelog: changelog.join("/"),
+            project: project.last().map_or(name, String::as_str).to_string(),
+            exports: exports.join("/"),
         })
     }
 
@@ -55,6 +62,11 @@ impl Layout {
     /// The README that explains the versions folder (and makes the folder when it is missing).
     pub fn versions_readme(&self) -> String {
         format!("{}/README.md", self.versions)
+    }
+
+    /// The README written to make a missing `exports` folder.
+    pub fn exports_readme(&self) -> String {
+        format!("{}/README.md", self.exports)
     }
 }
 
@@ -103,6 +115,9 @@ mod tests {
         assert_eq!(layout.version_copy(30), "Decor/HeartStand/design/versions/HeartStand v30.sc");
         assert_eq!(layout.changelog, "Decor/HeartStand/CHANGELOG.md");
         assert_eq!(layout.versions_readme(), "Decor/HeartStand/design/versions/README.md");
+        assert_eq!(layout.project, "HeartStand");
+        assert_eq!(layout.exports, "Decor/HeartStand/exports");
+        assert_eq!(layout.exports_readme(), "Decor/HeartStand/exports/README.md");
     }
 
     #[test]
@@ -110,6 +125,7 @@ mod tests {
         let layout = Layout::new(&names(&["Misc", "Clip", "Clip v2 final.sc"])).unwrap();
         assert_eq!(layout.version_copy(1), "Misc/Clip/versions/Clip v2 final v1.sc");
         assert_eq!(layout.changelog, "Misc/Clip/CHANGELOG.md");
+        assert_eq!((layout.project.as_str(), layout.exports.as_str()), ("Clip", "Misc/Clip/exports"));
     }
 
     #[test]
@@ -117,6 +133,7 @@ mod tests {
         let layout = Layout::new(&names(&["design", "Box.sc"])).unwrap();
         assert_eq!(layout.changelog, "CHANGELOG.md");
         assert_eq!(layout.version_copy(2), "design/versions/Box v2.sc");
+        assert_eq!((layout.project.as_str(), layout.exports.as_str()), ("Box", "exports"));
     }
 
     #[test]

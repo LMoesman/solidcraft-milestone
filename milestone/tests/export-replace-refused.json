@@ -1,0 +1,8 @@
+{
+  "entry": "export-parts",
+  "description": "Lid was exported as v29 before (the design's metadata says so): without Replace existing files nothing is written.",
+  "design": "parts-exported.sc",
+  "params": {"bodies": ["Lid"], "design_file": "Decor/HeartStand/design/HeartStand.sc"},
+  "grants": {"command_groups": ["doc", "file"], "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]},
+  "expect": {"error": "invalid_input", "message": "already exported as v29: HeartStand-Lid-v29.3mf. Tick Replace existing files"}
+}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the component, checks and tests the package, and makes dist/save-milestone-<version>.zip.
+# Builds the component, checks and tests the package, and makes dist/milestone-<version>.zip.
 #
 #   ./build.sh            build, unit tests, plugin check, plugin test, zip
 #   ./build.sh --no-test  build, plugin check, zip
@@ -12,14 +12,14 @@ PATH="$HOME/.cargo/bin:$PATH"
 CLI="${SOLIDCRAFT_CLI:-solidcraft-cli}"
 command -v "$CLI" >/dev/null 2>&1 || CLI=/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli
 
-PACKAGE=save-milestone
+PACKAGE=milestone
 VERSION=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$PACKAGE/plugin.json")
 
 if [ "${1:-}" != "--no-test" ]; then
   cargo test --quiet
 fi
 cargo build --release --target wasm32-unknown-unknown
-wasm-tools component new target/wasm32-unknown-unknown/release/save_milestone.wasm -o "$PACKAGE/$PACKAGE.wasm"
+wasm-tools component new target/wasm32-unknown-unknown/release/milestone.wasm -o "$PACKAGE/$PACKAGE.wasm"
 
 "$CLI" plugin check "$PACKAGE"
 if [ "${1:-}" != "--no-test" ]; then

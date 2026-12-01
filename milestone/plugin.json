@@ -1,0 +1,90 @@
+{
+  "id": "milestone",
+  "name": "Milestone",
+  "version": "0.4.0",
+  "description": "Saves the design as it is now as a numbered milestone in design/versions with a CHANGELOG.md entry, and exports its bodies as 3MF files named after the milestone.",
+  "min_host_version": "0.52.0",
+  "updates": {"github": "LMoesman/solidcraft-milestone"},
+  "capabilities": ["commands@0.2", "dialog@0.1"],
+  "runtime": {
+    "module": "milestone.wasm",
+    "commands": [
+      "plugin.preview",
+      "doc.info",
+      "doc.recovery_list",
+      "document.inspect",
+      "document.metadata.set",
+      "file.save",
+      "file.save_mesh",
+      "edit.checkpoint",
+      "edit.restore_checkpoint"
+    ],
+    "entries": [
+      {
+        "name": "save-milestone",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/milestone.svg",
+          "additionalProperties": true,
+          "required": ["note"],
+          "properties": {
+            "note": {
+              "type": "string",
+              "title": "What changed?",
+              "description": "Saved with the next version number in design/versions and written into CHANGELOG.md. The design's own file is not touched: save it with Cmd+S.",
+              "default": ""
+            },
+            "export": {
+              "type": "boolean",
+              "title": "Export 3MF",
+              "description": "Also export the picked bodies to exports/ as <Project>-<Body>-v<N>.3mf, this milestone's version.",
+              "default": false
+            },
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "The bodies to export, one 3MF file each. The bodies picked last time are picked again.",
+              "items": {"type": "string"},
+              "x-solidcraft-visible-when": {"field": "export", "eq": true}
+            }
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}, {"kind": "menu", "name": "Save Milestone"}]
+      },
+      {
+        "name": "export-parts",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/export-parts.svg",
+          "additionalProperties": true,
+          "required": ["bodies"],
+          "properties": {
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "The bodies to export to exports/ as <Project>-<Body>-v<N>.3mf, with the last milestone's version. The bodies picked last time are picked again.",
+              "items": {"type": "string"}
+            },
+            "replace": {
+              "type": "boolean",
+              "title": "Replace existing files",
+              "description": "Export again over files already exported at this version. Off: an earlier export of this version is kept, and nothing is written.",
+              "default": false
+            }
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}, {"kind": "menu", "name": "Export Parts"}]
+      }
+    ],
+    "permissions": {
+      "command_groups": ["doc", "file"],
+      "files": [{"name": "designs", "read": true, "write": true}],
+      "clock": true
+    },
+    "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
+  }
+}

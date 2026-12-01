@@ -1,0 +1,7 @@
+{
+  "entry": "export-parts",
+  "description": "A project without a milestone has no version to export.",
+  "design": "parts.sc",
+  "params": {"bodies": ["Base"], "design_file": "Misc/Box/design/Box.sc"},
+  "expect": {"error": "unsupported", "message": "has no milestone yet"}
+}

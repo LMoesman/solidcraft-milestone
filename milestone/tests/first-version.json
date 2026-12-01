@@ -3,7 +3,7 @@
   "description": "A project with no CHANGELOG.md and no versions folder: milestone v1, a new changelog, a versions folder with its README.",
   "params": {"note": "First print", "design_file": "Misc/Box/design/Box.sc"},
   "expect": {
-    "reply": {"result": {"message": "Saved Box v1. Press Cmd+S to save Box itself with it", "version": 1, "metadata": {"com.lmoesman.solidcraft.metadata": {"milestone": {"version": 1}}}, "changelog": "Misc/Box/CHANGELOG.md"}},
+    "reply": {"result": {"message": "Saved Box v1. Press Cmd+S to save Box itself with it", "version": 1, "metadata": {"com.lmoesman.solidcraft.milestone": {"milestone": {"version": 1}}}, "changelog": "Misc/Box/CHANGELOG.md"}},
     "files": [
       "designs/Misc/Box/design/versions/Box v1.sc",
       "designs/Misc/Box/design/versions/README.md",

@@ -3,5 +3,5 @@
   "description": "A design saved outside the granted folder is refused.",
   "design": "outside.sc",
   "params": {"note": "Anything"},
-  "expect": {"error": "unsupported", "message": "is not inside the folder Save Milestone may write"}
+  "expect": {"error": "unsupported", "message": "is not inside the folder Milestone may write"}
 }

@@ -1,0 +1,16 @@
+{
+  "entry": "save-milestone",
+  "description": "Export 3MF on: the milestone v30 and one 3MF per picked body, labelled v30, in a project that had no exports folder yet.",
+  "design": "parts.sc",
+  "params": {"note": "Rounded the base", "export": true, "bodies": ["Base", "Lid"], "design_file": "Decor/HeartStand/design/HeartStand.sc"},
+  "grants": {"command_groups": ["doc", "file"], "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]},
+  "expect": {
+    "reply": {"result": {"message": "Saved HeartStand v30 and exported 2 parts. Press Cmd+S to save HeartStand itself with it", "version": 30,
+      "metadata": {"com.lmoesman.solidcraft.milestone": {"milestone": {"version": 30}, "export": {"bodies": ["Base", "Lid"], "version": 30, "files": {"Base": "HeartStand-Base-v30.3mf", "Lid": "HeartStand-Lid-v30.3mf"}}}}}},
+    "files": [
+      "designs/Decor/HeartStand/design/versions/HeartStand v30.sc",
+      "designs/Decor/HeartStand/exports/HeartStand-Base-v30.3mf",
+      "designs/Decor/HeartStand/exports/HeartStand-Lid-v30.3mf"
+    ]
+  }
+}
