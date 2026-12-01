@@ -71,9 +71,8 @@ exports/<Project>-v<N>-<Body>.3mf        e.g. MilestoneTest-v1-Base.3mf, HeartSt
 - **N** is the milestone: the new one with Save Milestone; the last one (the highest `## vN` in
   `CHANGELOG.md`) with Export Parts. Export Parts on a project without a milestone is refused. If
   the design has unsaved changes, the message says the files show it as it is on screen.
-- **Bodies:** pick them in the view, as with Extrude's profiles. The form opens with the bodies you
-  exported last time picked again (those the design still has), or with none. It never starts
-  from what happens to be selected in the view.
+- **Bodies:** pick them in the view, as with Extrude's profiles. The field starts empty each time,
+  never with what happens to be selected in the view.
 - **Laid flat:** a body you gave a print face in SolidCraft is exported laid on it.
 - **Older versions stay** in `exports/`; move them away yourself. (In SolidCraft 0.52 a plugin can
   write a 3MF file but not move or remove one: `file.move`, `file.copy` and `file.trash` take design
@@ -81,29 +80,30 @@ exports/<Project>-v<N>-<Body>.3mf        e.g. MilestoneTest-v1-Base.3mf, HeartSt
 - **Same version again:** exporting a body again at the same version (Export Parts twice)
   replaces its file with the design as it is now. SolidCraft gives plugins no way to refuse that.
 - A project without `exports/` gets the folder, with a short README, on its first export.
+- **Nothing in the design changes** when you export: no undo step, and the design stays saved if
+  it was.
 
 ## In the design's metadata
 
-The design file keeps Milestone's record under its own key:
+Save Milestone records the milestone in the design file, under Milestone's own key:
 
 ```json
 "com.lmoesman.solidcraft.milestone": {
-  "milestone": {"version": 30, "saved": "2026-12-01 23:10"},
-  "export": {"bodies": ["Base", "Lid"], "version": 30,
-             "files": {"Base": "HeartStand-v30-Base.3mf", "Lid": "HeartStand-v30-Lid.3mf"}}
+  "milestone": {"version": 30, "saved": "2026-12-01 23:10"}
 }
 ```
 
 The milestone file has it at once; the design itself after your next Cmd+S. Setting it is one
 undo step ("Change Design Properties"). The design's own properties, such as Revision, are left
-alone, and each button changes only its own section.
+alone. Exports record nothing in the design.
 
 ## Why it doesn't save the design itself, and why not Cmd+S
 
 A plugin run in SolidCraft 0.52 works on a copy of the open design. If the plugin saved over the
 design's own file, the open design would still look unsaved and SolidCraft's own Save would refuse
 it ("the file was changed by another program"). So the plugin writes the milestone, the changelog
-and the exports, and the open design keeps its name and file; its only change is the metadata.
+and the exports, and the open design keeps its name and file; its only change is the milestone
+record in its metadata.
 
 Plugin entries can't have a keyboard shortcut in SolidCraft 0.52 and 0.53: File › Keyboard
 Shortcuts binds only SolidCraft's own commands, and Cmd+S is reserved for Save. Plugins aren't told
@@ -134,6 +134,8 @@ GitHub's checksum and asks you to confirm. The folder you chose is kept.
 
 ### Changes
 
+- 0.6.0 stops recording exports in the design: Export Parts changes nothing in it, and the Bodies
+  field starts empty each time.
 - 0.5.0 names exports `<Project>-v<N>-<Body>.3mf`, and drops Replace existing files: exporting
   a body again at the same version replaces its file.
 - 0.4.0 renames the plugin to **Milestone** (id `milestone`, this repository
@@ -207,7 +209,7 @@ Cargo.toml, src/        the Rust crate that builds the component
   lib.rs                the two entries, the dialog hook and the export
   changelog.rs          finding the highest ## vN and inserting the entry
   export.rs             the 3MF file names
-  metadata.rs           the design metadata key and its sections
+  metadata.rs           the design metadata key and its milestone section
   paths.rs              where the milestone, changelog and exports go, inside the granted folder
   time.rs               Dutch time from UTC
 wit/plugin.wit          craft:plugin@0.2.0, from SolidCraft v0.52.0 (crates/craft-plugin/wit)
@@ -229,16 +231,14 @@ AGENTS.md, CLAUDE.md    instructions for coding agents (CLAUDE.md imports AGENTS
   staged and published only when the whole run succeeds; writing a README also makes a missing
   `versions` or `exports` folder, which `file.save` and `file.save_mesh` need.
 - `document.inspect` gives the body names and the design's metadata;
-  `document.metadata.set` writes Milestone's key back with its sections changed. `set` replaces a
-  key's whole object, so reading first keeps the other sections.
+  `document.metadata.set` writes Milestone's key back with the `milestone` section changed. `set`
+  replaces a key's whole object, so reading first keeps anything else under it.
 - `file.save_mesh` writes each 3MF (`format: 3mf`, one body, laid on its print face).
 - `file.save` with `grant:designs/…/versions/<Name> vN.sc` writes the milestone. A save to another
   file renames the design after it, so the run takes an `edit.checkpoint` before and goes back to
   it after: the open design keeps its name.
-- A **dialog hook** (`dialog@0.1`) fills the Bodies field when the form opens: the bodies of the
-  last export that the design still has, or none, so the view's selection isn't used. It runs as a
-  read-only entry, which is why it reads the metadata through `document.inspect`
-  (`document.metadata` counts as an edit command).
+- A **dialog hook** (`dialog@0.1`) empties the Bodies field when the form opens, which SolidCraft
+  would otherwise fill with what is selected in the view.
 
 ## Tests
 
@@ -255,13 +255,12 @@ AGENTS.md, CLAUDE.md    instructions for coding agents (CLAUDE.md imports AGENTS
 | `no-grants-refused` | without its permissions the plugin cannot run |
 | `save-milestone-export` | Export 3MF on: v30 and a 3MF per picked body, in a project without `exports/` yet |
 | `export-parts` | Export Parts labels the file with the last milestone, v29 |
-| `export-remembered-bodies` | without bodies, the dialog hook picks last time's again |
 | `export-unknown-body` | a body the design doesn't have is refused |
 | `export-no-milestone` | Export Parts without a milestone is refused |
-| `export-no-bodies` | nothing picked and nothing remembered is refused |
+| `export-no-bodies` | nothing picked is refused |
 
 `plugin test` opens a case's design from the `tests` folder (`parts.sc` has the bodies Base, Peg
-and Lid; `parts-exported.sc` also records an export of Lid as v29), which is never inside the
+and Lid), which is never inside the
 granted folder. So the cases pass `design_file`, a path inside the grant such as
 `Decor/HeartStand/design/HeartStand.sc`, where the design is taken to live. The plugin uses it only
 for a design without a file or outside the granted folder; the dialog doesn't show it. The unit
@@ -271,9 +270,9 @@ tests (`cargo test`) cover the changelog, paths, file names, metadata and time-z
 
 The entries are the commands `milestone.save-milestone` (`{"note", "export"?, "bodies"?}`) and
 `milestone.export-parts` (`{"bodies"}`), and MCP tools of the same names once the
-plugin is installed. Without `bodies`, the dialog hook supplies last time's. The replies hold
-`message`, `version`, `exports` (`{files}`) and `metadata` (Milestone's key as the
-design now has it); Save Milestone's also `milestone`, `changelog` and `entry`.
+plugin is installed. The replies hold `message`, `version` and `exports` (`{files}`); Save
+Milestone's also `milestone`, `changelog`, `entry` and `metadata` (Milestone's key as the design
+now has it).
 
 ## Licence
 

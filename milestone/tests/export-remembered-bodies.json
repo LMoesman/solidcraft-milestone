@@ -1,8 +1,0 @@
-{
-  "entry": "export-parts",
-  "description": "No bodies given: the dialog hook picks the ones exported last time (Lid) again, and exporting it again at v29 replaces its file.",
-  "design": "parts-exported.sc",
-  "params": {"design_file": "Decor/HeartStand/design/HeartStand.sc"},
-  "grants": {"command_groups": ["doc", "file"], "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]},
-  "expect": {"reply": {"result": {"exports": {"files": ["Decor/HeartStand/exports/HeartStand-v29-Lid.3mf"]}}}}
-}

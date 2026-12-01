@@ -1,6 +1,6 @@
 {
   "entry": "export-parts",
-  "description": "Nothing picked and nothing remembered: refused, nothing written.",
+  "description": "Nothing picked: refused, nothing written.",
   "design": "parts.sc",
   "params": {"design_file": "Decor/HeartStand/design/HeartStand.sc"},
   "grants": {"command_groups": ["doc", "file"], "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]},

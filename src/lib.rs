@@ -7,8 +7,9 @@
 //!   milestone's version.
 //!
 //! Exports go to the project's `exports/` folder as `<Project>-v<N>-<Body>.3mf`, one file per body.
-//! Older versions stay there (a plugin can't move a 3MF file). The bodies picked are remembered in
-//! the design's metadata, and a dialog hook fills the Bodies field with them when the form opens.
+//! Older versions stay there (a plugin can't move a 3MF file). A dialog hook makes the Bodies field
+//! start empty, rather than with whatever is selected in the view. Exporting changes nothing in the
+//! design.
 //!
 //! It never writes the design's own file. A plugin run works on a copy of the open design, so a
 //! save there would leave the open design marked unsaved, with the file's old date, and the
@@ -62,13 +63,11 @@ impl EntryGuest for Plugin {
 }
 
 impl DialogGuest for Plugin {
-    /// Fills the Bodies field with the bodies picked last time that the design still has, or
-    /// with none: the viewport's selection is not used. A field the user changed is never
-    /// overwritten (the host keeps it), and a call supplying `bodies` keeps its own.
+    /// Starts the Bodies field empty: the host would otherwise fill it with what is selected in
+    /// the view. A field the user changed is never overwritten (the host keeps it), and a call
+    /// supplying `bodies` keeps its own.
     fn update_fields(_entry: String, _values: String) -> Result<String, PluginError> {
-        let Design { shared, bodies: existing } = design()?;
-        let bodies: Vec<String> = metadata::remembered_bodies(&shared).into_iter().filter(|b| existing.contains(b)).collect();
-        Ok(json!({"bodies": {"value": bodies, "default": bodies}}).to_string())
+        Ok(json!({"bodies": {"value": [], "default": []}}).to_string())
     }
 }
 
@@ -148,18 +147,12 @@ fn save_milestone(params: &Value) -> Result<Value, PluginError> {
     write_text(&layout.changelog, &changelog::insert_entry(old.as_deref(), version, &stamp, note))?;
 
     // The 3MF files, from the design as it is now, which is what the milestone saves.
-    let shared = design()?.shared;
-    let mut sections = vec![(metadata::MILESTONE, metadata::milestone(version, &stamp))];
-    let exported = if with_export {
-        let (exported, section) = export_bodies(&layout, &shared, &bodies, version)?;
-        sections.push((metadata::EXPORT, section));
-        Some(exported)
-    } else {
-        None
-    };
+    let exported = if with_export { Some(export_bodies(&layout, &bodies, version)?) } else { None };
 
-    // The version (and the export) in the design's metadata, before the milestone is saved so
-    // that it has them too. Only Milestone's own sections change.
+    // The version in the design's metadata, before the milestone is saved so that it has it too.
+    // Only Milestone's own section changes.
+    let shared = design()?.shared;
+    let sections = [(metadata::MILESTONE, metadata::milestone(version, &stamp))];
     run("document.metadata.set", json!({"key": metadata::KEY, "value": metadata::with_sections(&shared, &sections)}))?;
 
     // The design as it is on screen, unsaved changes included. A save to another file renames
@@ -197,28 +190,23 @@ fn export_parts(params: &Value) -> Result<Value, PluginError> {
         )));
     };
 
-    let shared = design()?.shared;
-    let (exported, section) = export_bodies(&layout, &shared, &bodies, version)?;
-    run("document.metadata.set", json!({"key": metadata::KEY, "value": metadata::with_sections(&shared, &[(metadata::EXPORT, section)])}))?;
+    let exported = export_bodies(&layout, &bodies, version)?;
 
-    let name = &layout.name;
     let mut message = format!("Exported {} as v{version}", parts_count(&exported));
     if info["unsaved"].as_bool() == Some(true) {
-        message.push_str(&format!(". {name} has unsaved changes: the files show it as it is on screen"));
+        message.push_str(&format!(". {} has unsaved changes: the files show it as it is on screen", layout.name));
     }
-    message.push_str(&format!(". Press Cmd+S to keep the export in {name}"));
     log::log(Level::Info, &message);
-    Ok(json!({"message": message, "version": version, "exports": exported, "metadata": metadata_reply()?}))
+    Ok(json!({"message": message, "version": version, "exports": exported}))
 }
 
 /// Writes one 3MF per body into `exports/`, replacing a file of the same name. Returns what it
-/// wrote, and the metadata `export` section to keep.
-fn export_bodies(layout: &Layout, shared: &Value, bodies: &[String], version: u64) -> Result<(Value, Value), PluginError> {
+/// wrote.
+fn export_bodies(layout: &Layout, bodies: &[String], version: u64) -> Result<Value, PluginError> {
     let existing = design()?.bodies;
     if let Some(missing) = bodies.iter().find(|b| !existing.contains(b)) {
         return Err(invalid("bodies", format!("the design has no body named {missing}")));
     }
-    let previous = metadata::exported_files(shared);
     let parts = export::plan(&layout.project, bodies, version);
 
     // file.save_mesh doesn't make folders. Writing the exports README (once) makes `exports/`
@@ -234,9 +222,7 @@ fn export_bodies(layout: &Layout, shared: &Value, bodies: &[String], version: u6
         files.push(format!("{}/{}", layout.exports, part.file));
     }
 
-    let bodies: Vec<&str> = parts.iter().map(|p| p.body.as_str()).collect();
-    let section = json!({"bodies": bodies, "version": version, "files": export::files_after(&previous, &parts)});
-    Ok((json!({"files": files}), section))
+    Ok(json!({"files": files}))
 }
 
 /// The `bodies` parameter: body names, as the Bodies field sends them.

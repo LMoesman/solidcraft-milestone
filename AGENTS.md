@@ -29,11 +29,11 @@ SolidCraft's plugin interface `wit/plugin.wit` (`craft:plugin@0.2.0`, world
   exports, sets the metadata, then saves the milestone with `file.save` between `edit.checkpoint`
   and `edit.restore_checkpoint`.
 - `src/export.rs`: the 3MF file names.
-- `src/metadata.rs`: the metadata key and its sections. `src/changelog.rs`: the highest `## vN` and
+- `src/metadata.rs`: the metadata key and its `milestone` section. `src/changelog.rs`: the highest `## vN` and
   inserting an entry. `src/paths.rs`: where the milestone, changelog and exports go.
   `src/time.rs`: Dutch time (CET/CEST) from UTC.
 - `milestone/`: the package (what the zip holds): `plugin.json`, `icons/`, and `tests/` (plugin
-  test cases, the test designs `parts.sc` and `parts-exported.sc`, and fixtures; left out of the
+  test cases, the test design `parts.sc`, and fixtures; left out of the
   zip).
 - `wit/plugin.wit`: copied unchanged from SolidCraft v0.52.0 (Apache-2.0, see `wit/NOTICE.md`). Do
   not edit it; replace it with a newer copy from SolidCraft when raising `min_host_version`.
@@ -80,15 +80,15 @@ reply values loosely (keys left out are not checked).
 - **Permissions:** don't ask for more in `plugin.json` than the plugin uses. Every SolidCraft
   command the plugin runs must be listed in `runtime.commands`.
 - **Design metadata:** the key `com.lmoesman.solidcraft.milestone` is one JSON object in the
-  design with one section per feature: `milestone` (`version`, `saved`; no note) and `export`
-  (`bodies`, `version`, `files`: body → file name). `document.metadata.set` replaces the key's whole
+  design with one section, `milestone` (`version`, `saved`; no note). Exports record nothing in the
+  design (the user removed that: no `export` section, no remembered bodies). `document.metadata.set` replaces the key's whole
   object, so always read it first (`document.inspect`), change only your section, and write it
   back. Never touch the design's own properties (`revision`, `part_number`, …): they are the user's.
 - **Exports:** older versions stay in `exports/`. Exporting a body again at the same version
   replaces its file without asking: SolidCraft has no flag to refuse it, and the user didn't want
-  a check that guesses from the metadata. Don't add one unless SolidCraft gets such a flag.
-- **Bodies field:** with nothing remembered it starts empty, never from the view's selection (the
-  user's choice); the hook sends `{"bodies": {"value": [...], "default": [...]}}`. Don't add
+  a check that guesses. Don't add one unless SolidCraft gets such a flag.
+- **Bodies field:** it starts empty each time, never from the view's selection (the user's choice):
+  the hook sends `{"bodies": {"value": [], "default": []}}`. Don't add
   `minItems` to `bodies`: a hook value of `[]` would then break the schema and the host would
   ignore the whole reply. The entries check for an empty pick themselves.
 - **No personal data** in the repository: paths in tests and docs use placeholders
