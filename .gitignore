@@ -1,3 +1,4 @@
 /target/
 /dist/
 /milestone/milestone.wasm
+*.bak
