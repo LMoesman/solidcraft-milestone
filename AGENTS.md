@@ -6,8 +6,9 @@ documentation; this file is what you need to change the code safely.
 ## What this is
 
 Save Milestone is a SolidCraft plugin (SolidCraft 0.52.0 or later). Its one entry, "What changed?",
-saves the open design as it is on screen as `design/versions/<Name> vN.sc` and adds
-`## vN — YYYY-MM-DD HH:MM` plus the note to the project's `CHANGELOG.md`. It never saves the design's
+saves the open design as it is on screen as `design/versions/<Name> vN.sc`, adds
+`## vN — YYYY-MM-DD HH:MM` plus the note to the project's `CHANGELOG.md`, and records the version in
+the design's metadata. It never saves the design's
 own file: Cmd+S does that.
 
 It is a Rust crate compiled to a WebAssembly component (`wasm32-unknown-unknown`, no WASI) against
@@ -19,6 +20,7 @@ SolidCraft's plugin interface `wit/plugin.wit` (`craft:plugin@0.2.0`, world `com
   folder's root (`doc.recovery_list {"dir":"grant:designs"}`), works out the next version, writes
   the changelog and `versions/README.md` through the `files` interface, then saves the milestone
   with `file.save` between `edit.checkpoint` and `edit.restore_checkpoint`.
+- `src/metadata.rs`: the shared metadata key and Save Milestone's section of it.
 - `src/changelog.rs`: the highest `## vN` and inserting an entry. `src/paths.rs`: where the
   milestone and changelog go. `src/time.rs`: Dutch time (CET/CEST) from UTC.
 - `save-milestone/`: the package (what the zip holds): `plugin.json`, `icons/`, and `tests/` (plugin
@@ -61,6 +63,12 @@ design from `tests/`, which is never inside the granted folder, so cases that ma
   no ticket numbers (for example `Fixed the preview error in the form`).
 - **Permissions:** don't ask for more in `plugin.json` than the plugin uses. Every SolidCraft
   command the plugin runs must be listed in `runtime.commands`.
+- **Shared design metadata:** `com.lmoesman.solidcraft.metadata` is one JSON object in the design,
+  shared by all of the author's SolidCraft plugins. Each plugin owns one section of it (Save
+  Milestone: `milestone`, holding `version` and `saved`, no note) and leaves the others alone.
+  `document.metadata.set` replaces the key's whole object, so always read it with
+  `document.metadata`, change only your section, and write it back. Never touch the design's own
+  properties (`revision`, `part_number`, …): they are the user's.
 - **No personal data** in the repository: paths in tests and docs use placeholders
   (`/Users/me/…`).
 

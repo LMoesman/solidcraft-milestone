@@ -1,14 +1,14 @@
 {
   "id": "save-milestone",
   "name": "Save Milestone",
-  "version": "0.2.0",
-  "description": "Saves the design as it is now as a numbered milestone in design/versions and adds what changed to the project's CHANGELOG.md.",
+  "version": "0.3.0",
+  "description": "Saves the design as it is now as a numbered milestone in design/versions, adds what changed to the project's CHANGELOG.md, and records the version in the design's metadata.",
   "min_host_version": "0.52.0",
   "updates": {"github": "LMoesman/solidcraft-save-milestone"},
   "capabilities": ["commands@0.2"],
   "runtime": {
     "module": "save-milestone.wasm",
-    "commands": ["plugin.preview", "doc.info", "doc.recovery_list", "file.save", "edit.checkpoint", "edit.restore_checkpoint"],
+    "commands": ["plugin.preview", "doc.info", "doc.recovery_list", "document.metadata", "document.metadata.set", "file.save", "edit.checkpoint", "edit.restore_checkpoint"],
     "entries": [
       {
         "name": "save-milestone",

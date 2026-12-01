@@ -24,9 +24,9 @@ Requires SolidCraft 0.52.0 or later.
    menu), type **What changed?** and click Apply.
 
 The milestone is the design exactly as it is on screen, so it also holds changes you have not
-saved yet. The message then reminds you to press Cmd+S for the design itself:
-`Saved HeartStand v30. HeartStand itself still has unsaved changes: press Cmd+S to save it`.
-Saving first and then making the milestone works just as well.
+saved yet. Save Milestone also records the version in the design's metadata (below), which is a
+change to the design, so the message reminds you to save it:
+`Saved HeartStand v30. Press Cmd+S to save HeartStand itself with it`.
 
 - **Version number:** the highest `## vN` in the project's `CHANGELOG.md` plus one; v1 when there
   is no changelog yet (it is then created with a `# Changelog` title). A migrated project whose
@@ -39,6 +39,12 @@ Saving first and then making the milestone works just as well.
   folder for both.
 - **Never replaced:** if `versions/<Name> vN.sc` already exists, nothing is written and the message
   says so.
+- **In the design's metadata:** the design file gets
+  `"com.lmoesman.solidcraft.metadata": {"milestone": {"version": 30, "saved": "2026-12-01 23:10"}}`.
+  The milestone file has it at once; the design itself after your next Cmd+S. Setting it is one undo
+  step ("Change Design Properties"). The design's own properties, such as Revision, are left alone.
+  The `com.lmoesman.solidcraft.metadata` object is meant to be shared by several plugins, each with
+  its own section: Save Milestone changes only `milestone` and keeps the rest.
 
 Save Milestone refuses, and writes nothing, when:
 
@@ -96,6 +102,8 @@ asks you to confirm. The folder you chose is kept. The repository must be public
   (`save-milestone.save-milestone`), the package, the zip and this repository. SolidCraft sees a new
   id as a new plugin, so remove the old Save Milestone (id `save-version`) in Preferences › Plugins,
   then install this one and choose your folder again.
+- 0.3.0 records the version in the design's metadata, `com.lmoesman.solidcraft.metadata` ›
+  `milestone` (`version` and `saved`), in the milestone file and, after Cmd+S, in the design.
 
 ## Building
 
@@ -171,6 +179,9 @@ AGENTS.md, CLAUDE.md    instructions for coding agents (CLAUDE.md imports AGENTS
 - `CHANGELOG.md` and `versions/README.md` are read and written through the `files` interface.
   Writes are staged and published only when the whole run succeeds; writing the README also makes
   a missing `versions` folder, which `file.save` needs.
+- `document.metadata` reads the shared `com.lmoesman.solidcraft.metadata` object and
+  `document.metadata.set` writes it back with the `milestone` section changed. `set` replaces a
+  key's whole object, so reading first is what keeps other plugins' sections.
 - `file.save` with `grant:designs/…/versions/<Name> vN.sc` writes the milestone. A save to another
   file renames the design after it, so the run takes an `edit.checkpoint` before and goes back to
   it after: the open design keeps its name and history and gets no undo step.
@@ -199,7 +210,8 @@ yet. The dialog doesn't show it; scripts and agents may use it the same way. The
 
 The entry is the command `save-milestone.save-milestone` with `{"note": "…"}`, and an MCP tool of the
 same name once the plugin is installed. Its reply is
-`{"message", "version", "milestone", "changelog", "entry", "design_unsaved"}`.
+`{"message", "version", "milestone", "changelog", "entry", "metadata"}`, where `metadata` is the
+shared `com.lmoesman.solidcraft.metadata` object as the design now has it.
 
 ## Licence
 

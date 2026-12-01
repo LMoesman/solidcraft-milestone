@@ -7,7 +7,7 @@
     "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]
   },
   "expect": {
-    "reply": {"result": {"message": "Saved HeartStand v30", "version": 30, "changelog": "Decor/HeartStand/CHANGELOG.md"}},
+    "reply": {"result": {"message": "Saved HeartStand v30. Press Cmd+S to save HeartStand itself with it", "version": 30, "metadata": {"com.lmoesman.solidcraft.metadata": {"milestone": {"version": 30}}}, "changelog": "Decor/HeartStand/CHANGELOG.md"}},
     "files": [
       "designs/Decor/HeartStand/design/versions/HeartStand v30.sc",
       "designs/Decor/HeartStand/CHANGELOG.md"

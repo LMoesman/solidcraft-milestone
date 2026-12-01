@@ -1,10 +1,12 @@
 //! Save Milestone: saves the open design, as it is on screen, as a numbered milestone
-//! `design/versions/<Name> vN.sc` and adds the note to the project's CHANGELOG.md.
+//! `design/versions/<Name> vN.sc`, adds the note to the project's CHANGELOG.md, and records the
+//! version in the design's metadata (`com.lmoesman.solidcraft.metadata`, section `milestone`).
 //!
 //! It never writes the design's own file. A plugin run works on a copy of the open design, so a
 //! save there would leave the open design marked unsaved, with the file's old date, and the
 //! app's own Save would then refuse ("changed by another program"). Cmd+S saves the design
-//! itself; the reply says so when it has unsaved changes.
+//! itself. The metadata is a design edit, which does come back to the open design: one undo step,
+//! and the design is unsaved until Cmd+S. The milestone file has it at once.
 //!
 //! Every path is given explicitly: the design's own file comes from `doc.info`, and the granted
 //! folder's root from `doc.recovery_list`, which echoes the folder `grant:designs` resolves to
@@ -15,10 +17,10 @@
 wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
 
 mod changelog;
+mod metadata;
 mod paths;
 mod time;
 
-use craft::plugin::log::Level;
 use craft::plugin::types::{FieldFailure, PluginError};
 use craft::plugin::{clock, commands, files, log};
 use exports::craft::plugin::entry::Guest;
@@ -45,7 +47,7 @@ fn save_milestone(params: &Value) -> Result<Value, PluginError> {
     // without any of the plugin's grants, so doc.info and the files would be refused. A milestone
     // has nothing to draw, so a preview does nothing; Apply runs it with its grants.
     if run("plugin.preview", json!({}))?["preview"].as_bool() == Some(true) {
-        return Ok(json!({"message": "Apply saves the version", "preview": true}));
+        return Ok(json!({"message": "Apply saves the milestone", "preview": true}));
     }
     let note = params.get("note").and_then(Value::as_str).unwrap_or("").trim();
     // For scripts and tests: where the design would be, for a design that has no file yet.
@@ -101,26 +103,28 @@ fn save_milestone(params: &Value) -> Result<Value, PluginError> {
     }
     write_text(&layout.changelog, &changelog::insert_entry(old.as_deref(), version, &stamp, note))?;
 
+    // The version in the design's metadata, before the milestone is saved so that it has it too.
+    // The key's object is shared with other plugins: read it, change only our section.
+    let shared = run("document.metadata", json!({}))?["metadata"][metadata::KEY].clone();
+    run("document.metadata.set", json!({"key": metadata::KEY, "value": metadata::with_milestone(&shared, version, &stamp)}))?;
+
     // The design as it is on screen, unsaved changes included. A save to another file renames
     // the design after that file ("HeartStand v30"); going back to the checkpoint undoes that,
-    // so the open design comes out of the run exactly as it went in.
+    // so the open design keeps its name; the checkpoint comes after the metadata, which stays.
     let checkpoint = run("edit.checkpoint", json!({}))?["checkpoint"].clone();
     let saved = run("file.save", json!({"path": format!("grant:{GRANT}/{milestone}")}))?;
     run("edit.restore_checkpoint", json!({"checkpoint": checkpoint}))?;
 
-    let unsaved = info["unsaved"].as_bool() == Some(true);
-    let mut message = format!("Saved {} v{version}", layout.name);
-    if unsaved {
-        message.push_str(&format!(". {} itself still has unsaved changes: press Cmd+S to save it", layout.name));
-    }
-    log::log(if unsaved { Level::Warn } else { Level::Info }, &message);
+    let written = run("document.metadata", json!({}))?["metadata"][metadata::KEY].clone();
+    let message = format!("Saved {name} v{version}. Press Cmd+S to save {name} itself with it", name = layout.name);
+    log::log(craft::plugin::log::Level::Info, &message);
     Ok(json!({
         "message": message,
         "version": version,
         "milestone": saved["path"],
         "changelog": layout.changelog,
         "entry": format!("## v{version} — {stamp}"),
-        "design_unsaved": unsaved,
+        "metadata": Value::Object([(metadata::KEY.to_string(), written)].into_iter().collect()),
     }))
 }
 
