@@ -195,3 +195,8 @@ yet. The dialog doesn't show it; scripts and agents may use it the same way. The
 The entry is the command `save-version.save-version` with `{"note": "…"}`, and an MCP tool of the
 same name once the plugin is installed. Its reply is
 `{"message", "version", "milestone", "changelog", "entry", "design_unsaved"}`.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). `wit/plugin.wit` is SolidCraft's plugin interface, copied unchanged
+from SolidCraft and licensed under the Apache License 2.0: see [wit/NOTICE.md](wit/NOTICE.md).
