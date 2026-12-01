@@ -1,0 +1,6 @@
+{
+  "entry": "save-version",
+  "description": "A design that has never been saved has no file to version.",
+  "params": {"note": "Anything"},
+  "expect": {"error": "unsupported", "message": "has not been saved yet"}
+}

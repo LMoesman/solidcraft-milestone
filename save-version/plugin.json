@@ -1,0 +1,40 @@
+{
+  "id": "save-version",
+  "name": "Save Milestone",
+  "version": "0.1.4",
+  "description": "Saves the design as it is now as a numbered milestone in design/versions and adds what changed to the project's CHANGELOG.md.",
+  "min_host_version": "0.52.0",
+  "updates": {"github": "LMoesman/solidcraft-save-version"},
+  "capabilities": ["commands@0.2"],
+  "runtime": {
+    "module": "save-version.wasm",
+    "commands": ["plugin.preview", "doc.info", "doc.recovery_list", "file.save", "edit.checkpoint", "edit.restore_checkpoint"],
+    "entries": [
+      {
+        "name": "save-version",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/save-version.svg",
+          "additionalProperties": true,
+          "required": ["note"],
+          "properties": {
+            "note": {
+              "type": "string",
+              "title": "What changed?",
+              "description": "Saved with the next version number in design/versions and written into CHANGELOG.md. The design's own file is not touched: save it with Cmd+S.",
+              "default": ""
+            }
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}]
+      }
+    ],
+    "permissions": {
+      "command_groups": ["doc", "file"],
+      "files": [{"name": "designs", "read": true, "write": true}],
+      "clock": true
+    },
+    "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
+  }
+}

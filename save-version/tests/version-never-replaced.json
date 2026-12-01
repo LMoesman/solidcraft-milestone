@@ -1,0 +1,10 @@
+{
+  "entry": "save-version",
+  "description": "The changelog ends at v29 but versions/HeartStand v30.sc is already there: refused, nothing replaced.",
+  "params": {"note": "Thicker base", "design_file": "Decor/HeartStand/design/HeartStand.sc"},
+  "grants": {
+    "command_groups": ["doc", "file"],
+    "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/taken"}]
+  },
+  "expect": {"error": "unsupported", "message": "already exists"}
+}

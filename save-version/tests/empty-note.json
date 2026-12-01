@@ -1,0 +1,10 @@
+{
+  "entry": "save-version",
+  "description": "No note: nothing is saved; Cmd+S saves the design itself.",
+  "params": {"note": "", "design_file": "Decor/HeartStand/design/HeartStand.sc"},
+  "grants": {
+    "command_groups": ["doc", "file"],
+    "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]
+  },
+  "expect": {"error": "invalid_input", "message": "type what changed"}
+}
