@@ -123,8 +123,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "save-version"
-version = "0.1.4"
+name = "save-milestone"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "wit-bindgen",

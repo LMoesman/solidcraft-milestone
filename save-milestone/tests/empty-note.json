@@ -1,5 +1,5 @@
 {
-  "entry": "save-version",
+  "entry": "save-milestone",
   "description": "No note: nothing is saved; Cmd+S saves the design itself.",
   "params": {"note": "", "design_file": "Decor/HeartStand/design/HeartStand.sc"},
   "grants": {

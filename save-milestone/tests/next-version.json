@@ -1,5 +1,5 @@
 {
-  "entry": "save-version",
+  "entry": "save-milestone",
   "description": "A migrated project whose CHANGELOG.md ends at the last Fusion version, ## v29: the next milestone is v30.",
   "params": {"note": "Thicker base", "design_file": "Decor/HeartStand/design/HeartStand.sc"},
   "grants": {

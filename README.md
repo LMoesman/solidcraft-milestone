@@ -62,9 +62,9 @@ about saves either, so Save Milestone is a button you click when you reach a mil
 ## Installing
 
 1. In SolidCraft open **Preferences › Plugins** (or **File › Plugins…**) and choose
-   **Install from URL…**. Paste `LMoesman/solidcraft-save-version` and choose **Review package**.
-   (Or download `save-version-<version>.zip` from the
-   [releases](https://github.com/LMoesman/solidcraft-save-version/releases) and choose
+   **Install from URL…**. Paste `LMoesman/solidcraft-save-milestone` and choose **Review package**.
+   (Or download `save-milestone-<version>.zip` from the
+   [releases](https://github.com/LMoesman/solidcraft-save-milestone/releases) and choose
    **Install plugin…**.)
 2. Review what it asks for:
    - command groups **doc** (to read which file the open design is) and **file** (to save the
@@ -89,9 +89,13 @@ asks you to confirm. The folder you chose is kept. The repository must be public
   top of the form. The form's Preview box runs the entry on a throwaway copy without any of the
   plugin's permissions; the plugin now asks `plugin.preview` first and does nothing in a preview,
   since a milestone has nothing to draw.
-- 0.1.3 renames the plugin, and so its button and form, to **Save Milestone**. Its id stays
-  `save-version`, so it installs over the earlier versions and keeps the folder you chose.
+- 0.1.3 renames the plugin, and so its button and form, to **Save Milestone**, keeping the id
+  `save-version`.
 - 0.1.4 names this repository for SolidCraft's update check.
+- 0.2.0 renames everything to `save-milestone`, as SolidCraft names it: the plugin id, the command
+  (`save-milestone.save-milestone`), the package, the zip and this repository. SolidCraft sees a new
+  id as a new plugin, so remove the old Save Milestone (id `save-version`) in Preferences › Plugins,
+  then install this one and choose your folder again.
 
 ## Building
 
@@ -117,8 +121,8 @@ Homebrew's rustup is keg-only, so it is not on your PATH; `build.sh` adds it. Th
 ```
 
 It runs the unit tests, builds the component for `wasm32-unknown-unknown` (no WASI), wraps it with
-`wasm-tools component new` into `save-version/save-version.wasm`, runs `solidcraft-cli plugin check`
-and `solidcraft-cli plugin test --require-cases`, and writes `dist/save-version-<version>.zip`
+`wasm-tools component new` into `save-milestone/save-milestone.wasm`, runs `solidcraft-cli plugin check`
+and `solidcraft-cli plugin test --require-cases`, and writes `dist/save-milestone-<version>.zip`
 (the manifest, the component and the icon; no tests), which it checks again.
 
 `./build.sh --no-test` skips the tests.
@@ -128,7 +132,7 @@ and `solidcraft-cli plugin test --require-cases`, and writes `dist/save-version-
 Releases are made on your own Mac with `release.sh`, which needs the [GitHub CLI](https://cli.github.com)
 (`gh`, signed in to an account that can write to this repository):
 
-1. Raise `version` in `save-version/plugin.json` and `Cargo.toml` (the same `major.minor.patch`),
+1. Raise `version` in `save-milestone/plugin.json` and `Cargo.toml` (the same `major.minor.patch`),
    and commit that on `main`.
 2. Run:
 
@@ -138,7 +142,7 @@ Releases are made on your own Mac with `release.sh`, which needs the [GitHub CLI
 
 It refuses a dirty working tree, another branch, versions that differ between the two files, or a
 version that was already released. Then it runs `build.sh` (all tests and checks), tags the commit
-`v<version>`, pushes `main` and the tag, and uploads `dist/save-version-<version>.zip` as release
+`v<version>`, pushes `main` and the tag, and uploads `dist/save-milestone-<version>.zip` as release
 `v<version>`: the release SolidCraft's update check finds.
 
 ## Layout
@@ -150,9 +154,9 @@ Cargo.toml, src/        the Rust crate that builds the component
   paths.rs              where the milestone and changelog go, inside the granted folder
   time.rs               Dutch time from UTC
 wit/plugin.wit          craft:plugin@0.2.0, from SolidCraft v0.52.0 (crates/craft-plugin/wit)
-save-version/           the package: what the zip holds
+save-milestone/           the package: what the zip holds
   plugin.json
-  icons/save-version.svg
+  icons/save-milestone.svg
   tests/                plugin test cases and their fixtures (left out of the zip)
 build.sh
 release.sh              tags and publishes the version as a GitHub release
@@ -173,7 +177,7 @@ AGENTS.md, CLAUDE.md    instructions for coding agents (CLAUDE.md imports AGENTS
 
 ## Tests
 
-`save-version/tests/*.json`, run by `solidcraft-cli plugin test save-version`:
+`save-milestone/tests/*.json`, run by `solidcraft-cli plugin test save-milestone`:
 
 | Case | What it checks |
 |---|---|
@@ -193,7 +197,7 @@ yet. The dialog doesn't show it; scripts and agents may use it the same way. The
 
 ## Using it from scripts and agents
 
-The entry is the command `save-version.save-version` with `{"note": "…"}`, and an MCP tool of the
+The entry is the command `save-milestone.save-milestone` with `{"note": "…"}`, and an MCP tool of the
 same name once the plugin is installed. Its reply is
 `{"message", "version", "milestone", "changelog", "entry", "design_unsaved"}`.
 

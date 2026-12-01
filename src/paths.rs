@@ -29,7 +29,7 @@ impl Layout {
         };
         if folder.last().is_some_and(|f| f.eq_ignore_ascii_case("versions")) {
             return Err(format!(
-                "{file} is a saved version (it is in a versions folder). Open the design itself, one folder up, and save versions of that."
+                "{file} is a milestone (it is in a versions folder). Open the design itself, one folder up, and save milestones of that."
             ));
         }
         let project = match folder.split_last() {
@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn a_saved_version_is_refused() {
-        assert!(Layout::new(&names(&["P", "design", "versions", "P v3.sc"])).unwrap_err().contains("saved version"));
+        assert!(Layout::new(&names(&["P", "design", "versions", "P v3.sc"])).unwrap_err().contains("is a milestone"));
     }
 
     #[test]

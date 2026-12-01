@@ -34,13 +34,13 @@ impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
         let params: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
         match entry.as_str() {
-            "save-version" => save_version(&params).map(|reply| reply.to_string()),
+            "save-milestone" => save_milestone(&params).map(|reply| reply.to_string()),
             _ => Err(invalid("entry", format!("no entry `{entry}`"))),
         }
     }
 }
 
-fn save_version(params: &Value) -> Result<Value, PluginError> {
+fn save_milestone(params: &Value) -> Result<Value, PluginError> {
     // The form's Preview (on when it opens) runs the entry on a throwaway copy of the design
     // without any of the plugin's grants, so doc.info and the files would be refused. A milestone
     // has nothing to draw, so a preview does nothing; Apply runs it with its grants.

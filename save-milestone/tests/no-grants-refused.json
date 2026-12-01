@@ -1,5 +1,5 @@
 {
-  "entry": "save-version",
+  "entry": "save-milestone",
   "description": "Without the doc and file permissions and the folder, nothing runs.",
   "params": {"note": "Anything"},
   "grants": {},

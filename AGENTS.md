@@ -15,13 +15,13 @@ SolidCraft's plugin interface `wit/plugin.wit` (`craft:plugin@0.2.0`, world `com
 
 ## Layout
 
-- `src/lib.rs`: the entry `save-version`. Reads the design's path (`doc.info`) and the granted
+- `src/lib.rs`: the entry `save-milestone`. Reads the design's path (`doc.info`) and the granted
   folder's root (`doc.recovery_list {"dir":"grant:designs"}`), works out the next version, writes
   the changelog and `versions/README.md` through the `files` interface, then saves the milestone
   with `file.save` between `edit.checkpoint` and `edit.restore_checkpoint`.
 - `src/changelog.rs`: the highest `## vN` and inserting an entry. `src/paths.rs`: where the
   milestone and changelog go. `src/time.rs`: Dutch time (CET/CEST) from UTC.
-- `save-version/`: the package (what the zip holds): `plugin.json`, `icons/`, and `tests/` (plugin
+- `save-milestone/`: the package (what the zip holds): `plugin.json`, `icons/`, and `tests/` (plugin
   test cases and fixtures, left out of the zip).
 - `wit/plugin.wit`: copied unchanged from SolidCraft v0.52.0 (Apache-2.0, see `wit/NOTICE.md`). Do
   not edit it; replace it with a newer copy from SolidCraft when raising `min_host_version`.
@@ -38,20 +38,20 @@ SolidCraft; on macOS Homebrew's rustup is keg-only, which `build.sh` handles).
 
 This runs `cargo test` (unit tests), builds and wraps the component, runs
 `solidcraft-cli plugin check` and `solidcraft-cli plugin test --require-cases`, and writes
-`dist/save-version-<version>.zip`, which it checks again. Every change must leave it passing.
+`dist/save-milestone-<version>.zip`, which it checks again. Every change must leave it passing.
 `./build.sh --no-test` skips the tests. `SOLIDCRAFT_CLI` points it at another `solidcraft-cli`.
 
-Add a case to `save-version/tests/` for each new behaviour or refusal. `plugin test` opens a case's
+Add a case to `save-milestone/tests/` for each new behaviour or refusal. `plugin test` opens a case's
 design from `tests/`, which is never inside the granted folder, so cases that make a version pass
 `design_file` (a path inside the grant); the plugin honours it only for a design without a file.
 
 ## Rules
 
-- **Keep the plugin id and entry name.** The id `save-version` and entry `save-version` (command
-  `save-version.save-version`) stay, even though the plugin is named Save Milestone: SolidCraft
-  matches updates and the user's folder grant by id. Entry names allow only lowercase letters,
-  digits and dashes.
-- **Versions:** `version` in `save-version/plugin.json` and in `Cargo.toml` must be the same
+- **Keep the plugin id and entry name.** The id `save-milestone` and entry `save-milestone` (command
+  `save-milestone.save-milestone`) must not change again: SolidCraft matches updates and the user's
+  folder grant by id, so a new id is a new plugin that has to be installed and granted from scratch.
+  Entry names allow only lowercase letters, digits and dashes.
+- **Versions:** `version` in `save-milestone/plugin.json` and in `Cargo.toml` must be the same
   `major.minor.patch`. Raise both for every release.
 - **Releases** are made locally with `./release.sh` (needs `gh`): it refuses a dirty tree, another
   branch, mismatched or already-released versions, runs `build.sh`, tags `v<version>`, pushes and

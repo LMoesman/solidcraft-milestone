@@ -1,6 +1,6 @@
 [package]
-name = "save-version"
-version = "0.1.4"
+name = "save-milestone"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 description = "SolidCraft plugin: save the design and keep a numbered version with a CHANGELOG entry"
