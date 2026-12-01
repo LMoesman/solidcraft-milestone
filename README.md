@@ -125,20 +125,21 @@ and `solidcraft-cli plugin test --require-cases`, and writes `dist/save-version-
 
 ### Releasing
 
-1. Raise `version` in `save-version/plugin.json` and `Cargo.toml` (the same `major.minor.patch`).
-2. Commit, then tag and push:
+Releases are made on your own Mac with `release.sh`, which needs the [GitHub CLI](https://cli.github.com)
+(`gh`, signed in to an account that can write to this repository):
+
+1. Raise `version` in `save-version/plugin.json` and `Cargo.toml` (the same `major.minor.patch`),
+   and commit that on `main`.
+2. Run:
 
    ```bash
-   git tag v0.1.5
+   ./release.sh
    ```
 
-   ```bash
-   git push origin main v0.1.5
-   ```
-
-The Release workflow (`.github/workflows/release.yml`) builds, checks and tests the plugin with
-SolidCraft's Linux `solidcraft-cli`, and publishes `save-version-<version>.zip` as the release
-SolidCraft's update check finds. It refuses a tag that differs from `plugin.json`'s version.
+It refuses a dirty working tree, another branch, versions that differ between the two files, or a
+version that was already released. Then it runs `build.sh` (all tests and checks), tags the commit
+`v<version>`, pushes `main` and the tag, and uploads `dist/save-version-<version>.zip` as release
+`v<version>`: the release SolidCraft's update check finds.
 
 ## Layout
 
@@ -154,7 +155,7 @@ save-version/           the package: what the zip holds
   icons/save-version.svg
   tests/                plugin test cases and their fixtures (left out of the zip)
 build.sh
-.github/workflows/release.yml   publishes a release for each version tag
+release.sh              tags and publishes the version as a GitHub release
 ```
 
 ## How it works
