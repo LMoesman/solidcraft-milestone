@@ -1,7 +1,7 @@
 {
   "id": "milestone",
   "name": "Milestone",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Saves the design as it is now as a numbered milestone in design/versions with a CHANGELOG.md entry, and exports its bodies as 3MF files named after the milestone.",
   "min_host_version": "0.52.0",
   "updates": {"github": "LMoesman/solidcraft-milestone"},
@@ -39,7 +39,7 @@
             "export": {
               "type": "boolean",
               "title": "Export 3MF",
-              "description": "Also export the picked bodies to exports/ as <Project>-<Body>-v<N>.3mf, this milestone's version.",
+              "description": "Also export the picked bodies to exports/ as <Project>-v<N>-<Body>.3mf, this milestone's version.",
               "default": false
             },
             "bodies": {
@@ -66,14 +66,8 @@
             "bodies": {
               "type": "array",
               "title": "Bodies",
-              "description": "The bodies to export to exports/ as <Project>-<Body>-v<N>.3mf, with the last milestone's version. The bodies picked last time are picked again.",
+              "description": "The bodies to export to exports/ as <Project>-v<N>-<Body>.3mf, with the last milestone's version. The bodies picked last time are picked again.",
               "items": {"type": "string"}
-            },
-            "replace": {
-              "type": "boolean",
-              "title": "Replace existing files",
-              "description": "Export again over files already exported at this version. Off: an earlier export of this version is kept, and nothing is written.",
-              "default": false
             }
           }
         },

@@ -14,7 +14,7 @@ Milestone is a SolidCraft plugin (SolidCraft 0.52.0 or later) with two entries:
 - **Export Parts** (`export-parts`): exports the picked bodies, labelled with the last milestone's
   version (the highest `## vN` in `CHANGELOG.md`).
 
-Exports are one 3MF per body: `<project>/exports/<Project>-<Body>-v<N>.3mf`. It never saves the
+Exports are one 3MF per body: `<project>/exports/<Project>-v<N>-<Body>.3mf`. It never saves the
 design's own file: Cmd+S does that.
 
 It is a Rust crate compiled to a WebAssembly component (`wasm32-unknown-unknown`, no WASI) against
@@ -28,7 +28,7 @@ SolidCraft's plugin interface `wit/plugin.wit` (`craft:plugin@0.2.0`, world
   Save Milestone writes the changelog and `versions/README.md` through the `files` interface,
   exports, sets the metadata, then saves the milestone with `file.save` between `edit.checkpoint`
   and `edit.restore_checkpoint`.
-- `src/export.rs`: 3MF file names and which files the metadata says were exported before.
+- `src/export.rs`: the 3MF file names.
 - `src/metadata.rs`: the metadata key and its sections. `src/changelog.rs`: the highest `## vN` and
   inserting an entry. `src/paths.rs`: where the milestone, changelog and exports go.
   `src/time.rs`: Dutch time (CET/CEST) from UTC.
@@ -84,8 +84,9 @@ reply values loosely (keys left out are not checked).
   (`bodies`, `version`, `files`: body → file name). `document.metadata.set` replaces the key's whole
   object, so always read it first (`document.inspect`), change only your section, and write it
   back. Never touch the design's own properties (`revision`, `part_number`, …): they are the user's.
-- **Exports:** never replace a file the metadata says was exported before unless `replace` is set
-  (the user asked to be asked first); older versions stay in `exports/`.
+- **Exports:** older versions stay in `exports/`. Exporting a body again at the same version
+  replaces its file without asking: SolidCraft has no flag to refuse it, and the user didn't want
+  a check that guesses from the metadata. Don't add one unless SolidCraft gets such a flag.
 - **Bodies field:** with nothing remembered it starts empty, never from the view's selection (the
   user's choice); the hook sends `{"bodies": {"value": [...], "default": [...]}}`. Don't add
   `minItems` to `bodies`: a hook value of `[]` would then break the schema and the host would

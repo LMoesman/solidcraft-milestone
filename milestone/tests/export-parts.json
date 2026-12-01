@@ -5,7 +5,7 @@
   "params": {"bodies": ["Peg"], "design_file": "Decor/HeartStand/design/HeartStand.sc"},
   "grants": {"command_groups": ["doc", "file"], "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]},
   "expect": {
-    "reply": {"result": {"version": 29, "exports": {"files": ["Decor/HeartStand/exports/HeartStand-Peg-v29.3mf"]}}},
-    "files": ["designs/Decor/HeartStand/exports/HeartStand-Peg-v29.3mf"]
+    "reply": {"result": {"version": 29, "exports": {"files": ["Decor/HeartStand/exports/HeartStand-v29-Peg.3mf"]}}},
+    "files": ["designs/Decor/HeartStand/exports/HeartStand-v29-Peg.3mf"]
   }
 }

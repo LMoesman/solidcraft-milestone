@@ -1,12 +1,9 @@
-//! Which 3MF files an export writes: one per body, `<Project>-<Body>-v<N>.3mf` in `exports/`.
+//! Which 3MF files an export writes: one per body, `<Project>-v<N>-<Body>.3mf` in `exports/`.
 //!
 //! Older versions stay in `exports/`: in SolidCraft 0.52 a plugin can write a 3MF file but not
 //! move, copy or remove one (file.move, file.copy and file.trash take design files only).
-//!
-//! `file.save_mesh` replaces an existing file without asking, and a plugin can't tell whether a
-//! file exists without reading it (at most 1 MiB). So an export knows the files it wrote before
-//! from the design's metadata (`com.lmoesman.solidcraft.milestone` › `export` › `files`) and
-//! replaces one of those only when asked to.
+//! `file.save_mesh` replaces a file of the same name, which happens only when a body is exported
+//! again at the same version; SolidCraft has no flag to refuse that, so it is not checked.
 
 use serde_json::{Map, Value};
 
@@ -14,27 +11,22 @@ use serde_json::{Map, Value};
 #[derive(Debug, PartialEq, Eq)]
 pub struct Part {
     pub body: String,
-    /// The file's name, e.g. `HeartStand-Base-v30.3mf`.
+    /// The file's name, e.g. `HeartStand-v30-Base.3mf`.
     pub file: String,
-    /// Whether the metadata says this very file was exported before, so it is there already.
-    pub exported_before: bool,
 }
 
 /// The file name for `body` of `project` at `version`.
 pub fn file_name(project: &str, body: &str, version: u64) -> String {
-    format!("{}-{}-v{version}.3mf", clean(project), clean(body))
+    format!("{}-v{version}-{}.3mf", clean(project), clean(body))
 }
 
 /// The parts to export, in the order the bodies were picked (each body once).
-pub fn plan(project: &str, bodies: &[String], version: u64, previous: &Map<String, Value>) -> Vec<Part> {
+pub fn plan(project: &str, bodies: &[String], version: u64) -> Vec<Part> {
     let mut parts: Vec<Part> = Vec::new();
     for body in bodies {
-        if parts.iter().any(|p| &p.body == body) {
-            continue;
+        if !parts.iter().any(|p| &p.body == body) {
+            parts.push(Part { body: body.clone(), file: file_name(project, body, version) });
         }
-        let file = file_name(project, body, version);
-        let exported_before = previous.get(body).and_then(Value::as_str) == Some(file.as_str());
-        parts.push(Part { body: body.clone(), file, exported_before });
     }
     parts
 }
@@ -66,40 +58,34 @@ mod tests {
     }
 
     #[test]
-    fn names_files_after_project_body_and_version() {
-        assert_eq!(file_name("MilestoneTest", "Base", 1), "MilestoneTest-Base-v1.3mf");
-        assert_eq!(file_name("HeartStand", "Lid", 31), "HeartStand-Lid-v31.3mf");
+    fn names_files_after_project_version_and_body() {
+        assert_eq!(file_name("MilestoneTest", "Base", 1), "MilestoneTest-v1-Base.3mf");
+        assert_eq!(file_name("HeartStand", "Lid", 31), "HeartStand-v31-Lid.3mf");
     }
 
     #[test]
     fn replaces_characters_file_names_refuse() {
-        assert_eq!(file_name("Box", "Lid/Top: v2?", 3), "Box-Lid_Top_ v2_-v3.3mf");
-        assert_eq!(file_name("Box", " .hidden. ", 1), "Box-hidden-v1.3mf");
-        assert_eq!(file_name("Box", "///", 1), "Box-___-v1.3mf");
-        assert_eq!(file_name("Box", "", 1), "Box-_-v1.3mf");
+        assert_eq!(file_name("Box", "Lid/Top: v2?", 3), "Box-v3-Lid_Top_ v2_.3mf");
+        assert_eq!(file_name("Box", " .hidden. ", 1), "Box-v1-hidden.3mf");
+        assert_eq!(file_name("Box", "///", 1), "Box-v1-___.3mf");
+        assert_eq!(file_name("Box", "", 1), "Box-v1-_.3mf");
     }
 
     #[test]
-    fn knows_the_files_it_exported_before() {
-        let previous = json!({"Base": "P-Base-v2.3mf", "Lid": "P-Lid-v1.3mf", "Peg": 7}).as_object().unwrap().clone();
-        let parts = plan("P", &names(&["Base", "Lid", "Base", "Peg", "New"]), 2, &previous);
+    fn each_body_once_in_pick_order() {
+        let parts = plan("P", &names(&["Lid", "Base", "Lid"]), 2);
         assert_eq!(
             parts,
-            vec![
-                Part { body: "Base".into(), file: "P-Base-v2.3mf".into(), exported_before: true },
-                Part { body: "Lid".into(), file: "P-Lid-v2.3mf".into(), exported_before: false },
-                Part { body: "Peg".into(), file: "P-Peg-v2.3mf".into(), exported_before: false },
-                Part { body: "New".into(), file: "P-New-v2.3mf".into(), exported_before: false },
-            ]
+            vec![Part { body: "Lid".into(), file: "P-v2-Lid.3mf".into() }, Part { body: "Base".into(), file: "P-v2-Base.3mf".into() }]
         );
     }
 
     #[test]
     fn records_the_new_files_and_keeps_the_rest() {
-        let previous = json!({"Base": "P-Base-v1.3mf", "Lid": "P-Lid-v1.3mf"}).as_object().unwrap().clone();
-        let files = files_after(&previous, &plan("P", &names(&["Base", "New"]), 2, &previous));
-        assert_eq!(files["Base"], "P-Base-v2.3mf");
-        assert_eq!(files["Lid"], "P-Lid-v1.3mf", "a body not exported keeps its file");
-        assert_eq!(files["New"], "P-New-v2.3mf");
+        let previous = json!({"Base": "P-v1-Base.3mf", "Lid": "P-v1-Lid.3mf"}).as_object().unwrap().clone();
+        let files = files_after(&previous, &plan("P", &names(&["Base", "New"]), 2));
+        assert_eq!(files["Base"], "P-v2-Base.3mf");
+        assert_eq!(files["Lid"], "P-v1-Lid.3mf", "a body not exported keeps its file");
+        assert_eq!(files["New"], "P-v2-New.3mf");
     }
 }

@@ -6,11 +6,11 @@
   "grants": {"command_groups": ["doc", "file"], "folders": [{"name": "designs", "read": true, "write": true, "from": "fixtures/heartstand"}]},
   "expect": {
     "reply": {"result": {"message": "Saved HeartStand v30 and exported 2 parts. Press Cmd+S to save HeartStand itself with it", "version": 30,
-      "metadata": {"com.lmoesman.solidcraft.milestone": {"milestone": {"version": 30}, "export": {"bodies": ["Base", "Lid"], "version": 30, "files": {"Base": "HeartStand-Base-v30.3mf", "Lid": "HeartStand-Lid-v30.3mf"}}}}}},
+      "metadata": {"com.lmoesman.solidcraft.milestone": {"milestone": {"version": 30}, "export": {"bodies": ["Base", "Lid"], "version": 30, "files": {"Base": "HeartStand-v30-Base.3mf", "Lid": "HeartStand-v30-Lid.3mf"}}}}}},
     "files": [
       "designs/Decor/HeartStand/design/versions/HeartStand v30.sc",
-      "designs/Decor/HeartStand/exports/HeartStand-Base-v30.3mf",
-      "designs/Decor/HeartStand/exports/HeartStand-Lid-v30.3mf"
+      "designs/Decor/HeartStand/exports/HeartStand-v30-Base.3mf",
+      "designs/Decor/HeartStand/exports/HeartStand-v30-Lid.3mf"
     ]
   }
 }
