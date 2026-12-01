@@ -156,6 +156,7 @@ save-version/           the package: what the zip holds
   tests/                plugin test cases and their fixtures (left out of the zip)
 build.sh
 release.sh              tags and publishes the version as a GitHub release
+AGENTS.md, CLAUDE.md    instructions for coding agents (CLAUDE.md imports AGENTS.md)
 ```
 
 ## How it works
