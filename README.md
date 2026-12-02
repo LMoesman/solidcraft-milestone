@@ -6,6 +6,7 @@ A SolidCraft plugin that brings back Fusion 360's version history, and exports y
   what changed into the project's `CHANGELOG.md` and, with **Export 3MF** on, exports the bodies
   you pick as 3MF files with that version in their names.
 - **Export Parts** exports the bodies you pick again, labelled with the last milestone's version.
+- **Milestone Panel** opens a small panel under the Browser with the open design's last milestone.
 
 ```text
 Decor/HeartStand/
@@ -22,7 +23,7 @@ Decor/HeartStand/
     HeartStand-v30-Lid.3mf
 ```
 
-Requires SolidCraft 0.52.0 or later.
+Requires SolidCraft 0.53.0 or later.
 
 ## Save Milestone
 
@@ -83,6 +84,26 @@ exports/<Project>-v<N>-<Body>.3mf        e.g. MilestoneTest-v1-Base.3mf, HeartSt
 - **Nothing in the design changes** when you export: no undo step, and the design stays saved if
   it was.
 
+## Seeing the version
+
+- **In the forms:** Save Milestone and Export Parts show a grey line under their fields:
+  `Last milestone in this design: v30 · 2026-12-01 23:10`, or
+  `No milestone recorded in this design yet`.
+- **Milestone panel:** choose **Milestone Panel** in the **Plugins** menu (it has no button on
+  the Model tab) to open it in the left column, out of the design view. It holds one line,
+  `Last: v30 · 2026-12-01 23:10` (or `Last: none yet`), and follows along while it is open:
+  switching designs, opening one, or making a milestone updates it. Set it up once; SolidCraft
+  remembers it:
+  - SolidCraft always opens a new plugin panel **below** the Browser: drag it by its header
+    above the Browser;
+  - it opens at half the column's height: drag the divider between it and the Browser up until
+    only that line shows.
+
+Both read the milestone the design records (below), not `CHANGELOG.md`: SolidCraft doesn't let a
+form hook or a panel listener read files. So a project migrated from Fusion shows "none yet"
+until its first milestone here, and a milestone made without a Cmd+S afterwards is gone again
+after reopening the design.
+
 ## In the design's metadata
 
 Save Milestone records the milestone in the design file, under Milestone's own key:
@@ -134,6 +155,8 @@ GitHub's checksum and asks you to confirm. The folder you chose is kept.
 
 ### Changes
 
+- 0.7.0 shows the version: a line in both forms, and the Milestone panel (Milestone Panel
+  button). Needs SolidCraft 0.53.0, the first version whose listeners reach an open panel.
 - 0.6.0 stops recording exports in the design: Export Parts changes nothing in it, and the Bodies
   field starts empty each time.
 - 0.5.0 names exports `<Project>-v<N>-<Body>.3mf`, and drops Replace existing files: exporting
@@ -206,7 +229,7 @@ version that was already released. Then it runs `build.sh` (all tests and checks
 
 ```text
 Cargo.toml, src/        the Rust crate that builds the component
-  lib.rs                the two entries, the dialog hook and the export
+  lib.rs                the entries, the dialog hook, the panel and the export
   changelog.rs          finding the highest ## vN and inserting the entry
   export.rs             the 3MF file names
   metadata.rs           the design metadata key and its milestone section
@@ -215,7 +238,7 @@ Cargo.toml, src/        the Rust crate that builds the component
 wit/plugin.wit          craft:plugin@0.2.0, from SolidCraft v0.52.0 (crates/craft-plugin/wit)
 milestone/              the package: what the zip holds
   plugin.json
-  icons/                milestone.svg, export-parts.svg
+  icons/                milestone.svg, export-parts.svg, milestone-panel.svg
   tests/                plugin test cases and their fixtures (left out of the zip)
 build.sh
 release.sh              tags and publishes the version as a GitHub release
@@ -238,7 +261,15 @@ AGENTS.md, CLAUDE.md    instructions for coding agents (CLAUDE.md imports AGENTS
   file renames the design after it, so the run takes an `edit.checkpoint` before and goes back to
   it after: the open design keeps its name.
 - A **dialog hook** (`dialog@0.1`) empties the Bodies field when the form opens, which SolidCraft
-  would otherwise fill with what is selected in the view.
+  would otherwise fill with what is selected in the view, and sets the milestone line as a hint.
+  A hook runs without the plugin's permissions, so it reads only `document.inspect`.
+- The **panel** (`ui@0.1`) is declared in `runtime.ui` and by the component's `describe`. Its
+  content is a list with one row, `/milestone/0/label` (left dock only, nothing else, to keep it
+  small; a list row uses the column's full width, so the time fits), which
+  `ui.set-data` fills. The Milestone Panel entry (Plugins menu only: `model_group: false`, no
+  ribbon slot) fills it and shows the panel; the same entry is
+  the panel's `design.changed` listener (`design@0.1`), which SolidCraft 0.53 runs while the panel
+  is open and whose updates reach the panel from 0.53 on.
 
 ## Tests
 
@@ -258,9 +289,11 @@ AGENTS.md, CLAUDE.md    instructions for coding agents (CLAUDE.md imports AGENTS
 | `export-unknown-body` | a body the design doesn't have is refused |
 | `export-no-milestone` | Export Parts without a milestone is refused |
 | `export-no-bodies` | nothing picked is refused |
+| `milestone-panel` | the panel's entry on a design that records no milestone |
+| `milestone-panel-v30` | the panel's entry on a design that records v30 |
 
 `plugin test` opens a case's design from the `tests` folder (`parts.sc` has the bodies Base, Peg
-and Lid), which is never inside the
+and Lid; `parts-milestone.sc` is the same design recording milestone v30), which is never inside the
 granted folder. So the cases pass `design_file`, a path inside the grant such as
 `Decor/HeartStand/design/HeartStand.sc`, where the design is taken to live. The plugin uses it only
 for a design without a file or outside the granted folder; the dialog doesn't show it. The unit
@@ -269,7 +302,7 @@ tests (`cargo test`) cover the changelog, paths, file names, metadata and time-z
 ## Using it from scripts and agents
 
 The entries are the commands `milestone.save-milestone` (`{"note", "export"?, "bodies"?}`) and
-`milestone.export-parts` (`{"bodies"}`), and MCP tools of the same names once the
+`milestone.export-parts` (`{"bodies"}`), and `milestone.milestone-panel` (`{}`), and MCP tools of the same names once the
 plugin is installed. The replies hold `message`, `version` and `exports` (`{files}`); Save
 Milestone's also `milestone`, `changelog`, `entry` and `metadata` (Milestone's key as the design
 now has it).

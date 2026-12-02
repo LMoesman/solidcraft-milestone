@@ -1,0 +1,7 @@
+{
+  "entry": "milestone-panel",
+  "description": "A design that records milestone v30: the panel shows it with its time.",
+  "design": "parts-milestone.sc",
+  "params": {},
+  "expect": {"reply": {"result": {"design": "parts-milestone", "milestone": "v30 · 2026-12-01 23:10", "message": "parts-milestone: Last milestone in this design: v30 · 2026-12-01 23:10"}}}
+}

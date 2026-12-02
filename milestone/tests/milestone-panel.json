@@ -1,0 +1,7 @@
+{
+  "entry": "milestone-panel",
+  "description": "Milestone Panel reads the last milestone the design records; this design records none.",
+  "design": "parts.sc",
+  "params": {},
+  "expect": {"reply": {"result": {"design": "parts", "milestone": null}}}
+}

@@ -1,11 +1,18 @@
 {
   "id": "milestone",
   "name": "Milestone",
-  "version": "0.6.0",
-  "description": "Saves the design as it is now as a numbered milestone in design/versions with a CHANGELOG.md entry, and exports its bodies as 3MF files named after the milestone.",
-  "min_host_version": "0.52.0",
-  "updates": {"github": "LMoesman/solidcraft-milestone"},
-  "capabilities": ["commands@0.2", "dialog@0.1"],
+  "version": "0.7.0",
+  "description": "Saves the design as it is now as a numbered milestone in design/versions with a CHANGELOG.md entry, exports its bodies as 3MF files named after the milestone, and shows the last milestone in a panel.",
+  "min_host_version": "0.53.0",
+  "updates": {
+    "github": "LMoesman/solidcraft-milestone"
+  },
+  "capabilities": [
+    "commands@0.2",
+    "dialog@0.1",
+    "ui@0.1",
+    "design@0.1"
+  ],
   "runtime": {
     "module": "milestone.wasm",
     "commands": [
@@ -28,7 +35,9 @@
           "type": "object",
           "x-solidcraft-icon": "icons/milestone.svg",
           "additionalProperties": true,
-          "required": ["note"],
+          "required": [
+            "note"
+          ],
           "properties": {
             "note": {
               "type": "string",
@@ -46,12 +55,26 @@
               "type": "array",
               "title": "Bodies",
               "description": "The bodies to export, one 3MF file each.",
-              "items": {"type": "string"},
-              "x-solidcraft-visible-when": {"field": "export", "eq": true}
+              "items": {
+                "type": "string"
+              },
+              "x-solidcraft-visible-when": {
+                "field": "export",
+                "eq": true
+              }
             }
           }
         },
-        "slots": [{"kind": "ribbon", "name": "Model"}, {"kind": "menu", "name": "Save Milestone"}]
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model"
+          },
+          {
+            "kind": "menu",
+            "name": "Save Milestone"
+          }
+        ]
       },
       {
         "name": "export-parts",
@@ -61,24 +84,101 @@
           "type": "object",
           "x-solidcraft-icon": "icons/export-parts.svg",
           "additionalProperties": true,
-          "required": ["bodies"],
+          "required": [
+            "bodies"
+          ],
           "properties": {
             "bodies": {
               "type": "array",
               "title": "Bodies",
               "description": "The bodies to export to exports/ as <Project>-v<N>-<Body>.3mf, with the last milestone's version.",
-              "items": {"type": "string"}
+              "items": {
+                "type": "string"
+              }
             }
           }
         },
-        "slots": [{"kind": "ribbon", "name": "Model"}, {"kind": "menu", "name": "Export Parts"}]
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model"
+          },
+          {
+            "kind": "menu",
+            "name": "Export Parts"
+          }
+        ]
+      },
+      {
+        "name": "milestone-panel",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/milestone-panel.svg",
+          "additionalProperties": true,
+          "properties": {}
+        },
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Milestone Panel"
+          }
+        ],
+        "model_group": false
+      }
+    ],
+    "ui": {
+      "ui_version": 1,
+      "panels": [
+        {
+          "id": "milestone",
+          "title": "Milestone",
+          "zones": [
+            "left"
+          ],
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "item-list": {
+                    "bind": "/milestone",
+                    "on_select": null
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "workspaces": []
+    },
+    "listeners": [
+      {
+        "entry": "milestone-panel",
+        "on": [
+          "design.changed"
+        ]
       }
     ],
     "permissions": {
-      "command_groups": ["doc", "file"],
-      "files": [{"name": "designs", "read": true, "write": true}],
+      "command_groups": [
+        "doc",
+        "file"
+      ],
+      "files": [
+        {
+          "name": "designs",
+          "read": true,
+          "write": true
+        }
+      ],
       "clock": true
     },
-    "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 5000
+    }
   }
 }

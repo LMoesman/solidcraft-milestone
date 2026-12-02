@@ -5,6 +5,9 @@
 //!   version in the design's metadata and, with Export 3MF on, exports the picked bodies as vN.
 //! - **Export Parts** (`export-parts`) exports the picked bodies, labelled with the last
 //!   milestone's version.
+//! - **Milestone Panel** (`milestone-panel`) opens a docked panel with the last milestone the open
+//!   design records. The same entry is the panel's `design.changed` listener, which keeps it
+//!   current while it is open; both forms show the same line as a hint.
 //!
 //! Exports go to the project's `exports/` folder as `<Project>-v<N>-<Body>.3mf`, one file per body.
 //! Older versions stay there (a plugin can't move a 3MF file). A dialog hook makes the Bodies field
@@ -23,7 +26,7 @@
 //! staged and appear only when the whole run succeeds; `file.save` and `file.save_mesh` act at
 //! once, so they come after every check.
 
-wit_bindgen::generate!({ path: "wit", world: "command-dialog-plugin" });
+wit_bindgen::generate!({ path: "wit", world: "panel-dialog-plugin" });
 
 mod changelog;
 mod export;
@@ -32,10 +35,12 @@ mod paths;
 mod time;
 
 use craft::plugin::log::Level;
-use craft::plugin::types::{FieldFailure, PluginError};
-use craft::plugin::{clock, commands, files, log};
+use craft::plugin::types::{Datum, FieldFailure, PluginError, Value as UiValue};
+use craft::plugin::ui::{Declarations, DockZone, Layout as UiLayout, ListSpec, Node, PanelSpec, UiEvent, Widget};
+use craft::plugin::{clock, commands, files, log, ui};
 use exports::craft::plugin::dialog_provider::Guest as DialogGuest;
 use exports::craft::plugin::entry::Guest as EntryGuest;
+use exports::craft::plugin::ui_provider::Guest as UiGuest;
 use paths::Layout;
 use serde_json::{Value, json};
 
@@ -47,6 +52,10 @@ struct Plugin;
 impl EntryGuest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
         let params: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
+        // A read entry: never previewed, and also run by the host as the panel's listener.
+        if entry == "milestone-panel" {
+            return milestone_panel(&params).map(|reply| reply.to_string());
+        }
         // The form's Preview (on when it opens) runs the entry on a throwaway copy of the design
         // without any of the plugin's grants, so doc.info and the files would be refused. Neither
         // entry has anything to draw, so a preview does nothing; Apply runs it with its grants.
@@ -65,9 +74,53 @@ impl EntryGuest for Plugin {
 impl DialogGuest for Plugin {
     /// Starts the Bodies field empty: the host would otherwise fill it with what is selected in
     /// the view. A field the user changed is never overwritten (the host keeps it), and a call
-    /// supplying `bodies` keeps its own.
-    fn update_fields(_entry: String, _values: String) -> Result<String, PluginError> {
-        Ok(json!({"bodies": {"value": [], "default": []}}).to_string())
+    /// supplying `bodies` keeps its own. Adds the last milestone the design records as a hint.
+    ///
+    /// A hook runs without the plugin's grants (no `doc.info`, no files), and a hook that fails
+    /// fails the call it belongs to: so it uses `document.inspect` only, and drops the hint
+    /// rather than fail.
+    fn update_fields(entry: String, _values: String) -> Result<String, PluginError> {
+        let mut reply = json!({"bodies": {"value": [], "default": []}});
+        if let Ok(design) = design() {
+            let hint = milestone_line(&design.shared);
+            match entry.as_str() {
+                "save-milestone" => reply["note"] = json!({"hint": hint}),
+                "export-parts" => reply["bodies"]["hint"] = json!(hint),
+                _ => {}
+            }
+        }
+        Ok(reply.to_string())
+    }
+}
+
+impl UiGuest for Plugin {
+    /// The panel, as `runtime.ui` in plugin.json declares it (the host checks they are equal).
+    fn describe() -> Declarations {
+        Declarations {
+            ui_version: 1,
+            panels: vec![PanelSpec {
+                id: PANEL.into(),
+                title: "Milestone".into(),
+                // The left column, under the Browser: out of the design view.
+                zones: vec![DockZone::Left],
+                // One list row and nothing else, to keep the panel small: a list row's text uses the
+                // panel's full width, so `Last: v30 · 2026-12-01 23:10` fits the default column.
+                layout: UiLayout { root: 0, nodes: vec![Node { widget: Widget::ItemList(ListSpec { bind: "/milestone".into(), on_select: None }) }] },
+            }],
+            workspaces: vec![],
+        }
+    }
+
+    fn on_event(_event: UiEvent) -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    fn on_enter(_workspace: String) -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    fn on_exit(_workspace: String) -> Result<(), PluginError> {
+        Ok(())
     }
 }
 
@@ -200,6 +253,39 @@ fn export_parts(params: &Value) -> Result<Value, PluginError> {
     Ok(json!({"message": message, "version": version, "exports": exported}))
 }
 
+/// The panel's id in `runtime.ui`.
+const PANEL: &str = "milestone";
+
+/// Milestone Panel: fills the panel with the open design's last milestone and, when clicked
+/// (not when the host runs it as the panel's listener), shows the panel.
+fn milestone_panel(params: &Value) -> Result<Value, PluginError> {
+    let from_listener = params.get("design").is_some();
+    if from_listener && params["design"].is_null() {
+        // No design open: an empty panel.
+        ui::clear_data(PANEL)?;
+        return Ok(json!({"message": "No design is open"}));
+    }
+    let design = design()?;
+    let line = milestone_line(&design.shared);
+    // No design name: in a plugin run the design has no file path, and its own name can differ
+    // from the file's (a copied file), so the tab is left to say which design it is.
+    let last = metadata::last_milestone(&design.shared).unwrap_or_else(|| "none yet".into());
+    let data = [Datum { path: "/milestone/0/label".into(), value: UiValue::Text(format!("Last: {last}")) }];
+    ui::set_data(PANEL, &data)?;
+    if !from_listener {
+        ui::show_panel(PANEL, true)?;
+    }
+    Ok(json!({"message": format!("{}: {line}", design.name), "design": design.name, "milestone": metadata::last_milestone(&design.shared)}))
+}
+
+/// "Last milestone in this design: v30 (2026-12-01 23:10)", or that there is none.
+fn milestone_line(shared: &Value) -> String {
+    match metadata::last_milestone(shared) {
+        Some(last) => format!("Last milestone in this design: {last}"),
+        None => "No milestone recorded in this design yet".into(),
+    }
+}
+
 /// Writes one 3MF per body into `exports/`, replacing a file of the same name. Returns what it
 /// wrote.
 fn export_bodies(layout: &Layout, bodies: &[String], version: u64) -> Result<Value, PluginError> {
@@ -249,6 +335,7 @@ fn parts_count(exported: &Value) -> String {
 /// names of its bodies. Both come from `document.inspect`, a read command, which a dialog hook may
 /// call (`document.metadata` counts as an edit command, which it may not).
 struct Design {
+    name: String,
     shared: Value,
     bodies: Vec<String>,
 }
@@ -256,7 +343,8 @@ struct Design {
 fn design() -> Result<Design, PluginError> {
     let reply = run("document.inspect", json!({"bodies": "names", "timeline": false}))?;
     let bodies = reply["bodies"].as_array().map(|b| b.iter().filter_map(Value::as_str).map(str::to_owned).collect()).unwrap_or_default();
-    Ok(Design { shared: reply["metadata"][metadata::KEY].clone(), bodies })
+    let name = reply["name"].as_str().unwrap_or_default().to_string();
+    Ok(Design { name, shared: reply["metadata"][metadata::KEY].clone(), bodies })
 }
 
 /// `{KEY: object}` as the design now has it, for replies.

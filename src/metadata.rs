@@ -27,6 +27,16 @@ pub fn milestone(version: u64, saved: &str) -> Value {
     json!({"version": version, "saved": saved})
 }
 
+/// The last milestone this design records, as `v30 · 2026-12-01 23:10`, or `None`.
+pub fn last_milestone(shared: &Value) -> Option<String> {
+    let section = &shared[MILESTONE];
+    let version = section["version"].as_u64()?;
+    Some(match section["saved"].as_str().filter(|s| !s.is_empty()) {
+        Some(saved) => format!("v{version} · {saved}"),
+        None => format!("v{version}"),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,6 +56,14 @@ mod tests {
             with_sections(&shared, &[(MILESTONE, milestone(30, "t"))]),
             json!({"export": {"bodies": ["Base"]}, "milestone": {"version": 30, "saved": "t"}, "other": 1})
         );
+    }
+
+    #[test]
+    fn describes_the_last_milestone() {
+        assert_eq!(last_milestone(&json!({"milestone": {"version": 30, "saved": "2026-12-01 23:10"}})).as_deref(), Some("v30 · 2026-12-01 23:10"));
+        assert_eq!(last_milestone(&json!({"milestone": {"version": 3}})).as_deref(), Some("v3"));
+        assert_eq!(last_milestone(&json!({"milestone": {"version": "x"}})), None);
+        assert_eq!(last_milestone(&Value::Null), None);
     }
 
     #[test]
